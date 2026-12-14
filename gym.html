@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Gym Tracker</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#000;color:#fff;padding:16px;padding-top:max(env(safe-area-inset-top),50px);padding-bottom:100px;min-height:100vh}
+h1{font-size:28px;margin-bottom:20px}
+h2{font-size:22px;margin-bottom:14px}
+.btn-back{background:none;color:#0a84ff;border:none;font-size:17px;margin-bottom:16px;padding:4px 0}
+.card{background:#1c1c1e;border-radius:16px;padding:16px;margin-bottom:10px}
+.card:active{transform:scale(0.98)}
+.card-title{font-size:17px;font-weight:600}
+.card-sub{font-size:14px;color:#8e8e93;margin-top:4px}
+.row{display:flex;gap:10px;align-items:center}
+.flex-1{flex:1}
+.hidden{display:none}
+.space{height:16px}
+input[type="number"],input[type="text"]{background:#2c2c2e;border:none;color:#fff;padding:12px;border-radius:12px;font-size:17px;width:100%}
+input::placeholder{color:#636366}
+.comment-input{background:#2c2c2e;border:none;color:#fff;padding:10px 12px;border-radius:12px;font-size:15px;width:100%;margin-top:8px}
+.comment-input::placeholder{color:#636366}
+.btn-go{background:#30d158;color:#000;border:none;padding:12px 16px;border-radius:12px;font-size:16px;font-weight:600}
+.btn-go:active{opacity:0.7}
+.btn-clear{background:#ff453a;color:#fff;border:none;padding:12px;border-radius:12px;font-size:14px;font-weight:600;width:100%;margin-top:16px}
+.btn-clear:active{opacity:0.7}
+.btn-clear-hist{background:#2c2c2e;color:#ff453a;border:none;padding:12px;border-radius:12px;font-size:14px;font-weight:600;width:100%;margin-top:16px}
+.btn-clear-hist:active{opacity:0.7}
+.warmup{border-left:3px solid #ff9f0a;padding-left:12px}
+.working{border-left:3px solid #30d158;padding-left:12px}
+.tag-w{background:rgba(255,159,10,0.15);color:#ff9f0a;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.tag-r{background:rgba(48,209,88,0.15);color:#30d158;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.set-done{background:#1a2e1a}
+.day-icon{font-size:28px;margin-right:12px}
+.pbar{background:#2c2c2e;border-radius:8px;height:6px;margin-top:8px;overflow:hidden}
+.pfill{background:#30d158;height:100%;border-radius:8px;transition:width 0.3s}
+.timer-bar{background:#1c1c1e;border-radius:16px;padding:16px;margin-bottom:16px;text-align:center}
+.timer-time{font-size:48px;font-weight:700;font-variant-numeric:tabular-nums}
+.timer-done{color:#30d158}
+.timer-btns{display:flex;gap:10px;margin-top:12px}
+.timer-btns button{flex:1;padding:10px;border-radius:12px;font-size:15px;font-weight:600;border:none}
+.t-start{background:#30d158;color:#000}
+.t-start:active{opacity:0.7}
+.t-reset{background:#2c2c2e;color:#fff}
+.t-reset:active{opacity:0.7}
+.stitle{font-size:13px;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;margin-top:16px}
+.tab-bar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#1c1c1e;border-top:1px solid #2c2c2e;padding:8px 0;padding-bottom:max(env(safe-area-inset-bottom),8px);z-index:100}
+.tab{flex:1;text-align:center;font-size:11px;color:#8e8e93;padding:4px 0}
+.tab-active{color:#0a84ff}
+.tab-icon{font-size:22px;display:block;margin-bottom:2px}
+.hist-item{background:#1c1c1e;border-radius:12px;padding:12px;margin-bottom:6px}
+.comment-text{font-size:13px;color:#bf5af2;margin-top:4px;font-style:italic}
+.comment-bubble{background:rgba(191,90,242,0.1);border-radius:10px;padding:6px 10px;margin-top:6px;font-size:13px;color:#bf5af2;font-style:italic}
+</style>
+</head>
+<body>
+<div id="S1">
+<h1>💪 Gym Tracker</h1>
+<div id="daysList"></div>
+</div>
+<div id="S2" class="hidden">
+<button class="btn-back" onclick="showDays()">‹ Назад</button>
+<h2 id="dayTitle"></h2>
+<div id="exList"></div>
+</div>
+<div id="S3" class="hidden">
+<button class="btn-back" onclick="showEx()">‹ Назад</button>
+<h2 id="exTitle"></h2>
+<div class="timer-bar">
+<div style="font-size:14px;color:#8e8e93;margin-bottom:4px">Отдых</div>
+<div class="timer-time" id="timerD">1:30</div>
+<div class="timer-btns">
+<button class="t-start" onclick="tStart()">Старт</button>
+<button class="t-reset" onclick="tReset()">Сброс</button>
+</div>
+</div>
+<div class="stitle">Подходы</div>
+<div id="setsList"></div>
+<div class="stitle">Последние записи</div>
+<div id="histList"></div>
+</div>
+<div id="S4" class="hidden">
+<h1>📊 История</h1>
+<div id="fullHist"></div>
+</div>
+<div class="tab-bar">
+<div class="tab tab-active" id="t1" onclick="goTrain()"><span class="tab-icon">🏋️</span>Тренировка</div>
+<div class="tab" id="t2" onclick="goHist()"><span class="tab-icon">📊</span>История</div>
+</div>
+<script>
+var P=[
+{name:"День 1 — Спина + Бицепс",icon:"🔵",ex:[
+{n:"Подтягивание с весом",s:[{t:"w",r:"6",m:"без веса"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-17",m:""}]},
+{n:"Тяга фронтальная в хаммере",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Тяга вертикальная обратным хватом",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Тяга 1 гантели в наклоне",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Тяга фронтальная сидя",s:[{t:"w",r:"10",m:"можно рычажная"},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Махи гант. в наклоне",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Бицепс с W-грифом стоя",s:[{t:"r",r:"12",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Бицепс с 1 гант. через скамью Скотта",s:[{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Пресс нижний",s:[{t:"r",r:"макс",m:"любое упражнение"},{t:"r",r:"макс",m:""},{t:"r",r:"макс",m:""}]},
+{n:"Пресс верхний",s:[{t:"r",r:"макс",m:"любое упражнение"},{t:"r",r:"макс",m:""},{t:"r",r:"макс",m:""}]}
+]},
+{name:"День 2 — Ноги",icon:"🟢",ex:[
+{n:"Разгибания ног сидя",s:[{t:"w",r:"20",m:""},{t:"w",r:"20",m:""},{t:"w",r:"20",m:""}]},
+{n:"Гакк-присед (глубокий)",s:[{t:"w",r:"12",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Жим ногами",s:[{t:"w",r:"12",m:""},{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Выпады в ходьбе",s:[{t:"w",r:"12",m:""},{t:"r",r:"20",m:""},{t:"r",r:"20",m:""},{t:"r",r:"20",m:""}]},
+{n:"Сгибания ног сидя",s:[{t:"w",r:"12",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Сгибания ног лежа",s:[{t:"w",r:"12",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Голень стоя",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]}
+]},
+{name:"День 3 — Грудь + Плечи + Трицепс",icon:"🔴",ex:[
+{n:"Разводка с гантелями лежа",s:[{t:"w",r:"12",m:""},{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Жим в тренажере хаммер",s:[{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Жим гантелей лежа под углом",s:[{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Отжимания глубоко широким хватом",s:[{t:"w",r:"12",m:"50% от макс"},{t:"r",r:"10-12",m:""},{t:"r",r:"10-12",m:""}]},
+{n:"Жим П-грифом",s:[{t:"w",r:"12",m:"либо жим гантелей лежа"},{t:"r",r:"10-12",m:""},{t:"r",r:"10-12",m:""}]},
+{n:"Жим штанги из-за головы",s:[{t:"w",r:"12",m:""},{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Протяжка со штангой узким хватом",s:[{t:"w",r:"12",m:"50% от макс"},{t:"r",r:"10-12",m:""},{t:"r",r:"10-12",m:""}]},
+{n:"Махи гантелями через стороны",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Махи гантелями перед собой",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Франц жим со штангой лежа",s:[{t:"w",r:"12",m:""},{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Шраги с гантелями",s:[{t:"r",r:"15",m:""},{t:"r",r:"15",m:""},{t:"r",r:"15",m:""},{t:"r",r:"15",m:""}]}
+]},
+{name:"День 4 — Спина + Задние дельты",icon:"🟡",ex:[
+{n:"Тяга фронтальная сидя широким хватом",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"17-20",m:""}]},
+{n:"Тяга фронтальная в хаммере",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"17-20",m:""}]},
+{n:"Тяга 1 гантели в наклоне",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"17-20",m:""}]},
+{n:"Тяга фронтальная сидя узким хватом",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Пулловер на блоке",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Махи гант. в наклоне",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Махи в 1/2 наклона сидя",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Отведения в 1/2 наклона",s:[{t:"r",r:"17-20",m:""},{t:"r",r:"17-20",m:""},{t:"r",r:"17-20",m:""}]},
+{n:"Пресс нижний",s:[{t:"r",r:"макс",m:"любое упражнение"},{t:"r",r:"макс",m:""}]},
+{n:"Пресс верхний",s:[{t:"r",r:"макс",m:"любое упражнение"},{t:"r",r:"макс",m:""}]}
+]},
+{name:"День 5 — Грудь + Плечи (памп)",icon:"🟣",ex:[
+{n:"Кроссоверы",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Разводка лежа через нижний блок",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Разводка под углом 30 с гантелями",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Концентрированный жим штанги от шеи",s:[{t:"r",r:"20-25",m:"медленный темп"},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Разводка с гантелями лежа",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Махи гантелями перед собой вертикально",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Махи гантелями через стороны",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Отведение 1 гантелью лежа на боку",s:[{t:"r",r:"20-25",m:"без перерыва"},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Франц жим со штангой лежа",s:[{t:"w",r:"12",m:""},{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Шраги с гантелями",s:[{t:"r",r:"15",m:""},{t:"r",r:"15",m:""},{t:"r",r:"15",m:""},{t:"r",r:"15",m:""}]}
+]}
+];
+
+var L=JSON.parse(localStorage.getItem('gymLog')||'{}');
+var H=JSON.parse(localStorage.getItem('gymHist')||'[]');
+var cD=null,cE=null,tI=null,tS=90;
+
+function svL(){localStorage.setItem('gymLog',JSON.stringify(L))}
+function svH(){localStorage.setItem('gymHist',JSON.stringify(H))}
+function td(){return new Date().toLocaleDateString('ru-RU')}
+function nt(){return new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
+function k(d,e,s){return d+'_'+e+'_'+s+'_'+td()}
+
+function hide(){['S1','S2','S3','S4'].forEach(function(x){document.getElementById(x).classList.add('hidden')})}
+
+function goTrain(){hide();document.getElementById('S1').classList.remove('hidden');document.getElementById('t1').classList.add('tab-active');document.getElementById('t2').classList.remove('tab-active');rDays()}
+function goHist(){hide();document.getElementById('S4').classList.remove('hidden');document.getElementById('t2').classList.add('tab-active');document.getElementById('t1').classList.remove('tab-active');rFH()}
+
+function showDays(){hide();document.getElementById('S1').classList.remove('hidden');rDays()}
+function showEx(){hide();document.getElementById('S2').classList.remove('hidden');tReset();rEx()}
+
+function rDays(){
+var el=document.getElementById('daysList');el.innerHTML='';
+for(var i=0;i<P.length;i++){
+var d=P[i],total=0,done=0;
+for(var j=0;j<d.ex.length;j++){total+=d.ex[j].s.length;for(var si=0;si<d.ex[j].s.length;si++){if(L[k(i,j,si)])done++}}
+var pct=total>0?Math.round(done/total*100):0;
+el.innerHTML+='<div class="card" onclick="openDay('+i+')"><div class="row"><div class="day-icon">'+d.icon+'</div><div class="flex-1"><div class="card-title">'+d.name+'</div><div class="card-sub">'+d.ex.length+' упражнений | '+done+'/'+total+' подходов</div><div class="pbar"><div class="pfill" style="width:'+pct+'%"></div></div></div></div></div>'
+}
+el.innerHTML+='<button class="btn-clear" onclick="clr()">Сбросить сегодняшний прогресс</button><div style="font-size:12px;color:#636366;text-align:center;margin-top:8px">История сохранится</div>'
+}
+
+function clr(){
+if(!confirm('Сбросить прогресс за сегодня? История останется.'))return;
+var t=td();var ks=Object.keys(L);
+for(var i=0;i<ks.length;i++){if(ks[i].endsWith(t))delete L[ks[i]]}
+svL();rDays()
+}
+
+function openDay(i){cD=i;hide();document.getElementById('S2').classList.remove('hidden');document.getElementById('dayTitle').textContent=P[i].icon+' '+P[i].name;rEx()}
+
+function rEx(){
+var el=document.getElementById('exList');el.innerHTML='';var d=P[cD];
+for(var i=0;i<d.ex.length;i++){
+var ex=d.ex[i],done=0,total=ex.s.length;
+for(var si=0;si<ex.s.length;si++){if(L[k(cD,i,si)])done++}
+var pct=Math.round(done/total*100);var ch=done===total?' ✅':'';
+el.innerHTML+='<div class="card" onclick="openEx('+i+')"><div class="flex-1"><div class="card-title">'+(i+1)+'. '+ex.n+ch+'</div><div class="card-sub">'+done+'/'+total+' подходов</div><div class="pbar"><div class="pfill" style="width:'+pct+'%"></div></div></div></div>'
+}}
+
+function openEx(i){cE=i;hide();document.getElementById('S3').classList.remove('hidden');document.getElementById('exTitle').textContent=P[cD].ex[cE].n;rSets();rHist()}
+
+function rSets(){
+var el=document.getElementById('setsList');el.innerHTML='';var ex=P[cD].ex[cE];
+for(var i=0;i<ex.s.length;i++){
+var s=ex.s[i],key=k(cD,cE,i),done=L[key];
+var cls=s.t==='w'?'warmup':'working';
+var tag=s.t==='w'?'<span class="tag-w">Разминка</span>':'<span class="tag-r">Рабочий</span>';
+if(done){
+var cmtHtml=done.comment?'<div class="comment-bubble">💬 '+done.comment+'</div>':'';
+el.innerHTML+='<div class="card set-done '+cls+'"><div class="row"><div class="flex-1"><div class="card-title">Подход '+(i+1)+' ✅</div><div class="card-sub">'+done.weight+' кг x '+done.reps+' повт</div>'+cmtHtml+'</div>'+tag+'</div></div>'
+}else{
+var lw=gLW(cD,cE,i);var wv=lw?'value="'+lw+'"':'';
+var lc=gLC(cD,cE,i);var cp=lc?lc:'Комментарий...';
+el.innerHTML+='<div class="card '+cls+'"><div class="row" style="margin-bottom:8px"><div class="flex-1"><div class="card-title">Подход '+(i+1)+'</div><div class="card-sub">Цель: '+s.r+' повт'+(s.m?' | '+s.m:'')+'</div></div>'+tag+'</div><div class="row"><input type="number" id="w_'+i+'" placeholder="Вес кг" inputmode="decimal" step="0.5" class="flex-1" '+wv+'><input type="number" id="r_'+i+'" placeholder="Повт" inputmode="numeric" class="flex-1"><button class="btn-go" onclick="sSet('+i+')">✓</button></div><input type="text" id="c_'+i+'" class="comment-input" placeholder="'+cp+'"></div>'
+}}}
+
+function sSet(i){
+var w=parseFloat(document.getElementById('w_'+i).value);
+var r=document.getElementById('r_'+i).value.trim();
+var c=document.getElementById('c_'+i).value.trim();
+if(!r)return;if(isNaN(w))w=0;
+var entry={weight:w,reps:r,comment:c,time:nt(),date:td(),day:P[cD].name,exName:P[cD].ex[cE].n,setNum:i+1};
+L[k(cD,cE,i)]=entry;
+H.push(entry);
+svL();svH();rSets();rHist();tReset();tStart()
+}
+
+function gLW(d,e,s){
+var items=[];
+for(var i=0;i<H.length;i++){
+if(H[i].day===P[d].name && H[i].exName===P[d].ex[e].n && H[i].setNum===(s+1) && H[i].weight){
+items.push(H[i])
+}}
+if(items.length>0)return items[items.length-1].weight;
+return null
+}
+
+function gLC(d,e,s){
+var items=[];
+for(var i=0;i<H.length;i++){
+if(H[i].day===P[d].name && H[i].exName===P[d].ex[e].n && H[i].setNum===(s+1) && H[i].comment){
+items.push(H[i])
+}}
+if(items.length>0)return items[items.length-1].comment;
+return null
+}
+
+function rHist(){
+var el=document.getElementById('histList');
+var exName=P[cD].ex[cE].n;
+var items=[];
+for(var i=0;i<H.length;i++){if(H[i].exName===exName)items.push(H[i])}
+items.reverse();items=items.slice(0,20);
+if(items.length===0){el.innerHTML='<div style="text-align:center;color:#636366;padding:20px">Пока нет записей</div>';return}
+el.innerHTML='';var lastDate='';
+for(var i=0;i<items.length;i++){
+var e=items[i];
+if(e.date!==lastDate){el.innerHTML+='<div class="stitle">'+e.date+'</div>';lastDate=e.date}
+var cmtH=e.comment?'<div class="comment-text">💬 '+e.comment+'</div>':'';
+el.innerHTML+='<div class="hist-item"><div class="row"><div class="flex-1"><span style="color:#8e8e93;font-size:13px">Подход '+e.setNum+':</span> '+e.weight+' кг x '+e.reps+' повт'+cmtH+'</div><div style="font-size:12px;color:#636366">'+e.time+'</div></div></div>'
+}}
+
+function rFH(){
+var el=document.getElementById('fullHist');
+if(H.length===0){el.innerHTML='<div style="text-align:center;color:#636366;padding:40px">Пока нет записей</div>';return}
+var dates={};
+for(var i=0;i<H.length;i++){
+var e=H[i];if(!e.date)continue;
+if(!dates[e.date])dates[e.date]={};
+if(!dates[e.date][e.exName])dates[e.date][e.exName]=[];
+dates[e.date][e.exName].push(e)
+}
+var sd=Object.keys(dates).sort().reverse();
+el.innerHTML='';
+for(var i=0;i<sd.length;i++){
+el.innerHTML+='<div class="stitle">'+sd[i]+'</div>';
+var exs=dates[sd[i]];var eks=Object.keys(exs);
+for(var j=0;j<eks.length;j++){
+var h='<div class="card"><div class="card-title" style="margin-bottom:6px">'+eks[j]+'</div>';
+for(var x=0;x<exs[eks[j]].length;x++){
+var e=exs[eks[j]][x];
+var cmtH=e.comment?'<div class="comment-text">💬 '+e.comment+'</div>':'';
+h+='<div style="margin-bottom:4px"><div class="card-sub">Подход '+e.setNum+': '+e.weight+' кг x '+e.reps+' повт — '+e.time+'</div>'+cmtH+'</div>'
+}
+h+='</div>';el.innerHTML+=h
+}}
+el.innerHTML+='<button class="btn-clear-hist" onclick="clrHist()">Очистить всю историю</button>'
+}
+
+function clrHist(){
+if(!confirm('Удалить всю историю тренировок? Это нельзя отменить.'))return;
+H=[];svH();rFH()
+}
+
+function tStart(){if(tI)return;tI=setInterval(function(){tS--;if(tS<=0){clearInterval(tI);tI=null;tS=0;document.getElementById('timerD').classList.add('timer-done');if(navigator.vibrate)navigator.vibrate([200,100,200])}tUpd()},1000)}
+function tReset(){clearInterval(tI);tI=null;tS=90;document.getElementById('timerD').classList.remove('timer-done');tUpd()}
+function tUpd(){var m=Math.floor(tS/60);var s=tS%60;document.getElementById('timerD').textContent=m+':'+(s<10?'0':'')+s}
+
+rDays();
+</script>
+</body>
+</html>
+ENDOFFILEcat > ~/Desktop/gym.html << 'ENDOFFILE'
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Gym Tracker</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#000;color:#fff;padding:16px;padding-top:max(env(safe-area-inset-top),50px);padding-bottom:100px;min-height:100vh}
+h1{font-size:28px;margin-bottom:20px}
+h2{font-size:22px;margin-bottom:14px}
+.btn-back{background:none;color:#0a84ff;border:none;font-size:17px;margin-bottom:16px;padding:4px 0}
+.card{background:#1c1c1e;border-radius:16px;padding:16px;margin-bottom:10px}
+.card:active{transform:scale(0.98)}
+.card-title{font-size:17px;font-weight:600}
+.card-sub{font-size:14px;color:#8e8e93;margin-top:4px}
+.row{display:flex;gap:10px;align-items:center}
+.flex-1{flex:1}
+.hidden{display:none}
+.space{height:16px}
+input[type="number"],input[type="text"]{background:#2c2c2e;border:none;color:#fff;padding:12px;border-radius:12px;font-size:17px;width:100%}
+input::placeholder{color:#636366}
+.comment-input{background:#2c2c2e;border:none;color:#fff;padding:10px 12px;border-radius:12px;font-size:15px;width:100%;margin-top:8px}
+.comment-input::placeholder{color:#636366}
+.btn-go{background:#30d158;color:#000;border:none;padding:12px 16px;border-radius:12px;font-size:16px;font-weight:600}
+.btn-go:active{opacity:0.7}
+.btn-clear{background:#ff453a;color:#fff;border:none;padding:12px;border-radius:12px;font-size:14px;font-weight:600;width:100%;margin-top:16px}
+.btn-clear:active{opacity:0.7}
+.btn-clear-hist{background:#2c2c2e;color:#ff453a;border:none;padding:12px;border-radius:12px;font-size:14px;font-weight:600;width:100%;margin-top:16px}
+.btn-clear-hist:active{opacity:0.7}
+.warmup{border-left:3px solid #ff9f0a;padding-left:12px}
+.working{border-left:3px solid #30d158;padding-left:12px}
+.tag-w{background:rgba(255,159,10,0.15);color:#ff9f0a;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.tag-r{background:rgba(48,209,88,0.15);color:#30d158;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.set-done{background:#1a2e1a}
+.day-icon{font-size:28px;margin-right:12px}
+.pbar{background:#2c2c2e;border-radius:8px;height:6px;margin-top:8px;overflow:hidden}
+.pfill{background:#30d158;height:100%;border-radius:8px;transition:width 0.3s}
+.timer-bar{background:#1c1c1e;border-radius:16px;padding:16px;margin-bottom:16px;text-align:center}
+.timer-time{font-size:48px;font-weight:700;font-variant-numeric:tabular-nums}
+.timer-done{color:#30d158}
+.timer-btns{display:flex;gap:10px;margin-top:12px}
+.timer-btns button{flex:1;padding:10px;border-radius:12px;font-size:15px;font-weight:600;border:none}
+.t-start{background:#30d158;color:#000}
+.t-start:active{opacity:0.7}
+.t-reset{background:#2c2c2e;color:#fff}
+.t-reset:active{opacity:0.7}
+.stitle{font-size:13px;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;margin-top:16px}
+.tab-bar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#1c1c1e;border-top:1px solid #2c2c2e;padding:8px 0;padding-bottom:max(env(safe-area-inset-bottom),8px);z-index:100}
+.tab{flex:1;text-align:center;font-size:11px;color:#8e8e93;padding:4px 0}
+.tab-active{color:#0a84ff}
+.tab-icon{font-size:22px;display:block;margin-bottom:2px}
+.hist-item{background:#1c1c1e;border-radius:12px;padding:12px;margin-bottom:6px}
+.comment-text{font-size:13px;color:#bf5af2;margin-top:4px;font-style:italic}
+.comment-bubble{background:rgba(191,90,242,0.1);border-radius:10px;padding:6px 10px;margin-top:6px;font-size:13px;color:#bf5af2;font-style:italic}
+</style>
+</head>
+<body>
+<div id="S1">
+<h1>💪 Gym Tracker</h1>
+<div id="daysList"></div>
+</div>
+<div id="S2" class="hidden">
+<button class="btn-back" onclick="showDays()">‹ Назад</button>
+<h2 id="dayTitle"></h2>
+<div id="exList"></div>
+</div>
+<div id="S3" class="hidden">
+<button class="btn-back" onclick="showEx()">‹ Назад</button>
+<h2 id="exTitle"></h2>
+<div class="timer-bar">
+<div style="font-size:14px;color:#8e8e93;margin-bottom:4px">Отдых</div>
+<div class="timer-time" id="timerD">1:30</div>
+<div class="timer-btns">
+<button class="t-start" onclick="tStart()">Старт</button>
+<button class="t-reset" onclick="tReset()">Сброс</button>
+</div>
+</div>
+<div class="stitle">Подходы</div>
+<div id="setsList"></div>
+<div class="stitle">Последние записи</div>
+<div id="histList"></div>
+</div>
+<div id="S4" class="hidden">
+<h1>📊 История</h1>
+<div id="fullHist"></div>
+</div>
+<div class="tab-bar">
+<div class="tab tab-active" id="t1" onclick="goTrain()"><span class="tab-icon">🏋️</span>Тренировка</div>
+<div class="tab" id="t2" onclick="goHist()"><span class="tab-icon">📊</span>История</div>
+</div>
+<script>
+var P=[
+{name:"День 1 — Спина + Бицепс",icon:"🔵",ex:[
+{n:"Подтягивание с весом",s:[{t:"w",r:"6",m:"без веса"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-17",m:""}]},
+{n:"Тяга фронтальная в хаммере",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Тяга вертикальная обратным хватом",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Тяга 1 гантели в наклоне",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Тяга фронтальная сидя",s:[{t:"w",r:"10",m:"можно рычажная"},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Махи гант. в наклоне",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Бицепс с W-грифом стоя",s:[{t:"r",r:"12",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Бицепс с 1 гант. через скамью Скотта",s:[{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Пресс нижний",s:[{t:"r",r:"макс",m:"любое упражнение"},{t:"r",r:"макс",m:""},{t:"r",r:"макс",m:""}]},
+{n:"Пресс верхний",s:[{t:"r",r:"макс",m:"любое упражнение"},{t:"r",r:"макс",m:""},{t:"r",r:"макс",m:""}]}
+]},
+{name:"День 2 — Ноги",icon:"🟢",ex:[
+{n:"Разгибания ног сидя",s:[{t:"w",r:"20",m:""},{t:"w",r:"20",m:""},{t:"w",r:"20",m:""}]},
+{n:"Гакк-присед (глубокий)",s:[{t:"w",r:"12",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Жим ногами",s:[{t:"w",r:"12",m:""},{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Выпады в ходьбе",s:[{t:"w",r:"12",m:""},{t:"r",r:"20",m:""},{t:"r",r:"20",m:""},{t:"r",r:"20",m:""}]},
+{n:"Сгибания ног сидя",s:[{t:"w",r:"12",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Сгибания ног лежа",s:[{t:"w",r:"12",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"15-17",m:""}]},
+{n:"Голень стоя",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]}
+]},
+{name:"День 3 — Грудь + Плечи + Трицепс",icon:"🔴",ex:[
+{n:"Разводка с гантелями лежа",s:[{t:"w",r:"12",m:""},{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Жим в тренажере хаммер",s:[{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Жим гантелей лежа под углом",s:[{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Отжимания глубоко широким хватом",s:[{t:"w",r:"12",m:"50% от макс"},{t:"r",r:"10-12",m:""},{t:"r",r:"10-12",m:""}]},
+{n:"Жим П-грифом",s:[{t:"w",r:"12",m:"либо жим гантелей лежа"},{t:"r",r:"10-12",m:""},{t:"r",r:"10-12",m:""}]},
+{n:"Жим штанги из-за головы",s:[{t:"w",r:"12",m:""},{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Протяжка со штангой узким хватом",s:[{t:"w",r:"12",m:"50% от макс"},{t:"r",r:"10-12",m:""},{t:"r",r:"10-12",m:""}]},
+{n:"Махи гантелями через стороны",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Махи гантелями перед собой",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Франц жим со штангой лежа",s:[{t:"w",r:"12",m:""},{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Шраги с гантелями",s:[{t:"r",r:"15",m:""},{t:"r",r:"15",m:""},{t:"r",r:"15",m:""},{t:"r",r:"15",m:""}]}
+]},
+{name:"День 4 — Спина + Задние дельты",icon:"🟡",ex:[
+{n:"Тяга фронтальная сидя широким хватом",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"17-20",m:""}]},
+{n:"Тяга фронтальная в хаммере",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"17-20",m:""}]},
+{n:"Тяга 1 гантели в наклоне",s:[{t:"w",r:"10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"17-20",m:""}]},
+{n:"Тяга фронтальная сидя узким хватом",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Пулловер на блоке",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Махи гант. в наклоне",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Махи в 1/2 наклона сидя",s:[{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""},{t:"r",r:"12-15",m:""}]},
+{n:"Отведения в 1/2 наклона",s:[{t:"r",r:"17-20",m:""},{t:"r",r:"17-20",m:""},{t:"r",r:"17-20",m:""}]},
+{n:"Пресс нижний",s:[{t:"r",r:"макс",m:"любое упражнение"},{t:"r",r:"макс",m:""}]},
+{n:"Пресс верхний",s:[{t:"r",r:"макс",m:"любое упражнение"},{t:"r",r:"макс",m:""}]}
+]},
+{name:"День 5 — Грудь + Плечи (памп)",icon:"🟣",ex:[
+{n:"Кроссоверы",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Разводка лежа через нижний блок",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Разводка под углом 30 с гантелями",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Концентрированный жим штанги от шеи",s:[{t:"r",r:"20-25",m:"медленный темп"},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Разводка с гантелями лежа",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Махи гантелями перед собой вертикально",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Махи гантелями через стороны",s:[{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Отведение 1 гантелью лежа на боку",s:[{t:"r",r:"20-25",m:"без перерыва"},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""},{t:"r",r:"20-25",m:""}]},
+{n:"Франц жим со штангой лежа",s:[{t:"w",r:"12",m:""},{t:"w",r:"10",m:"50% от макс"},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""},{t:"r",r:"8-10",m:""}]},
+{n:"Шраги с гантелями",s:[{t:"r",r:"15",m:""},{t:"r",r:"15",m:""},{t:"r",r:"15",m:""},{t:"r",r:"15",m:""}]}
+]}
+];
+
+var L=JSON.parse(localStorage.getItem('gymLog')||'{}');
+var H=JSON.parse(localStorage.getItem('gymHist')||'[]');
+var cD=null,cE=null,tI=null,tS=90;
+
+function svL(){localStorage.setItem('gymLog',JSON.stringify(L))}
+function svH(){localStorage.setItem('gymHist',JSON.stringify(H))}
+function td(){return new Date().toLocaleDateString('ru-RU')}
+function nt(){return new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
+function k(d,e,s){return d+'_'+e+'_'+s+'_'+td()}
+
+function hide(){['S1','S2','S3','S4'].forEach(function(x){document.getElementById(x).classList.add('hidden')})}
+
+function goTrain(){hide();document.getElementById('S1').classList.remove('hidden');document.getElementById('t1').classList.add('tab-active');document.getElementById('t2').classList.remove('tab-active');rDays()}
+function goHist(){hide();document.getElementById('S4').classList.remove('hidden');document.getElementById('t2').classList.add('tab-active');document.getElementById('t1').classList.remove('tab-active');rFH()}
+
+function showDays(){hide();document.getElementById('S1').classList.remove('hidden');rDays()}
+function showEx(){hide();document.getElementById('S2').classList.remove('hidden');tReset();rEx()}
+
+function rDays(){
+var el=document.getElementById('daysList');el.innerHTML='';
+for(var i=0;i<P.length;i++){
+var d=P[i],total=0,done=0;
+for(var j=0;j<d.ex.length;j++){total+=d.ex[j].s.length;for(var si=0;si<d.ex[j].s.length;si++){if(L[k(i,j,si)])done++}}
+var pct=total>0?Math.round(done/total*100):0;
+el.innerHTML+='<div class="card" onclick="openDay('+i+')"><div class="row"><div class="day-icon">'+d.icon+'</div><div class="flex-1"><div class="card-title">'+d.name+'</div><div class="card-sub">'+d.ex.length+' упражнений | '+done+'/'+total+' подходов</div><div class="pbar"><div class="pfill" style="width:'+pct+'%"></div></div></div></div></div>'
+}
+el.innerHTML+='<button class="btn-clear" onclick="clr()">Сбросить сегодняшний прогресс</button><div style="font-size:12px;color:#636366;text-align:center;margin-top:8px">История сохранится</div>'
+}
+
+function clr(){
+if(!confirm('Сбросить прогресс за сегодня? История останется.'))return;
+var t=td();var ks=Object.keys(L);
+for(var i=0;i<ks.length;i++){if(ks[i].endsWith(t))delete L[ks[i]]}
+svL();rDays()
+}
+
+function openDay(i){cD=i;hide();document.getElementById('S2').classList.remove('hidden');document.getElementById('dayTitle').textContent=P[i].icon+' '+P[i].name;rEx()}
+
+function rEx(){
+var el=document.getElementById('exList');el.innerHTML='';var d=P[cD];
+for(var i=0;i<d.ex.length;i++){
+var ex=d.ex[i],done=0,total=ex.s.length;
+for(var si=0;si<ex.s.length;si++){if(L[k(cD,i,si)])done++}
+var pct=Math.round(done/total*100);var ch=done===total?' ✅':'';
+el.innerHTML+='<div class="card" onclick="openEx('+i+')"><div class="flex-1"><div class="card-title">'+(i+1)+'. '+ex.n+ch+'</div><div class="card-sub">'+done+'/'+total+' подходов</div><div class="pbar"><div class="pfill" style="width:'+pct+'%"></div></div></div></div>'
+}}
+
+function openEx(i){cE=i;hide();document.getElementById('S3').classList.remove('hidden');document.getElementById('exTitle').textContent=P[cD].ex[cE].n;rSets();rHist()}
+
+function rSets(){
+var el=document.getElementById('setsList');el.innerHTML='';var ex=P[cD].ex[cE];
+for(var i=0;i<ex.s.length;i++){
+var s=ex.s[i],key=k(cD,cE,i),done=L[key];
+var cls=s.t==='w'?'warmup':'working';
+var tag=s.t==='w'?'<span class="tag-w">Разминка</span>':'<span class="tag-r">Рабочий</span>';
+if(done){
+var cmtHtml=done.comment?'<div class="comment-bubble">💬 '+done.comment+'</div>':'';
+el.innerHTML+='<div class="card set-done '+cls+'"><div class="row"><div class="flex-1"><div class="card-title">Подход '+(i+1)+' ✅</div><div class="card-sub">'+done.weight+' кг x '+done.reps+' повт</div>'+cmtHtml+'</div>'+tag+'</div></div>'
+}else{
+var lw=gLW(cD,cE,i);var wv=lw?'value="'+lw+'"':'';
+var lc=gLC(cD,cE,i);var cp=lc?lc:'Комментарий...';
+el.innerHTML+='<div class="card '+cls+'"><div class="row" style="margin-bottom:8px"><div class="flex-1"><div class="card-title">Подход '+(i+1)+'</div><div class="card-sub">Цель: '+s.r+' повт'+(s.m?' | '+s.m:'')+'</div></div>'+tag+'</div><div class="row"><input type="number" id="w_'+i+'" placeholder="Вес кг" inputmode="decimal" step="0.5" class="flex-1" '+wv+'><input type="number" id="r_'+i+'" placeholder="Повт" inputmode="numeric" class="flex-1"><button class="btn-go" onclick="sSet('+i+')">✓</button></div><input type="text" id="c_'+i+'" class="comment-input" placeholder="'+cp+'"></div>'
+}}}
+
+function sSet(i){
+var w=parseFloat(document.getElementById('w_'+i).value);
+var r=document.getElementById('r_'+i).value.trim();
+var c=document.getElementById('c_'+i).value.trim();
+if(!r)return;if(isNaN(w))w=0;
+var entry={weight:w,reps:r,comment:c,time:nt(),date:td(),day:P[cD].name,exName:P[cD].ex[cE].n,setNum:i+1};
+L[k(cD,cE,i)]=entry;
+H.push(entry);
+svL();svH();rSets();rHist();tReset();tStart()
+}
+
+function gLW(d,e,s){
+var items=[];
+for(var i=0;i<H.length;i++){
+if(H[i].day===P[d].name && H[i].exName===P[d].ex[e].n && H[i].setNum===(s+1) && H[i].weight){
+items.push(H[i])
+}}
+if(items.length>0)return items[items.length-1].weight;
+return null
+}
+
+function gLC(d,e,s){
+var items=[];
+for(var i=0;i<H.length;i++){
+if(H[i].day===P[d].name && H[i].exName===P[d].ex[e].n && H[i].setNum===(s+1) && H[i].comment){
+items.push(H[i])
+}}
+if(items.length>0)return items[items.length-1].comment;
+return null
+}
+
+function rHist(){
+var el=document.getElementById('histList');
+var exName=P[cD].ex[cE].n;
+var items=[];
+for(var i=0;i<H.length;i++){if(H[i].exName===exName)items.push(H[i])}
+items.reverse();items=items.slice(0,20);
+if(items.length===0){el.innerHTML='<div style="text-align:center;color:#636366;padding:20px">Пока нет записей</div>';return}
+el.innerHTML='';var lastDate='';
+for(var i=0;i<items.length;i++){
+var e=items[i];
+if(e.date!==lastDate){el.innerHTML+='<div class="stitle">'+e.date+'</div>';lastDate=e.date}
+var cmtH=e.comment?'<div class="comment-text">💬 '+e.comment+'</div>':'';
+el.innerHTML+='<div class="hist-item"><div class="row"><div class="flex-1"><span style="color:#8e8e93;font-size:13px">Подход '+e.setNum+':</span> '+e.weight+' кг x '+e.reps+' повт'+cmtH+'</div><div style="font-size:12px;color:#636366">'+e.time+'</div></div></div>'
+}}
+
+function rFH(){
+var el=document.getElementById('fullHist');
+if(H.length===0){el.innerHTML='<div style="text-align:center;color:#636366;padding:40px">Пока нет записей</div>';return}
+var dates={};
+for(var i=0;i<H.length;i++){
+var e=H[i];if(!e.date)continue;
+if(!dates[e.date])dates[e.date]={};
+if(!dates[e.date][e.exName])dates[e.date][e.exName]=[];
+dates[e.date][e.exName].push(e)
+}
+var sd=Object.keys(dates).sort().reverse();
+el.innerHTML='';
+for(var i=0;i<sd.length;i++){
+el.innerHTML+='<div class="stitle">'+sd[i]+'</div>';
+var exs=dates[sd[i]];var eks=Object.keys(exs);
+for(var j=0;j<eks.length;j++){
+var h='<div class="card"><div class="card-title" style="margin-bottom:6px">'+eks[j]+'</div>';
+for(var x=0;x<exs[eks[j]].length;x++){
+var e=exs[eks[j]][x];
+var cmtH=e.comment?'<div class="comment-text">💬 '+e.comment+'</div>':'';
+h+='<div style="margin-bottom:4px"><div class="card-sub">Подход '+e.setNum+': '+e.weight+' кг x '+e.reps+' повт — '+e.time+'</div>'+cmtH+'</div>'
+}
+h+='</div>';el.innerHTML+=h
+}}
+el.innerHTML+='<button class="btn-clear-hist" onclick="clrHist()">Очистить всю историю</button>'
+}
+
+function clrHist(){
+if(!confirm('Удалить всю историю тренировок? Это нельзя отменить.'))return;
+H=[];svH();rFH()
+}
+
+function tStart(){if(tI)return;tI=setInterval(function(){tS--;if(tS<=0){clearInterval(tI);tI=null;tS=0;document.getElementById('timerD').classList.add('timer-done');if(navigator.vibrate)navigator.vibrate([200,100,200])}tUpd()},1000)}
+function tReset(){clearInterval(tI);tI=null;tS=90;document.getElementById('timerD').classList.remove('timer-done');tUpd()}
+function tUpd(){var m=Math.floor(tS/60);var s=tS%60;document.getElementById('timerD').textContent=m+':'+(s<10?'0':'')+s}
+
+rDays();
+</script>
+</body>
+</html>
